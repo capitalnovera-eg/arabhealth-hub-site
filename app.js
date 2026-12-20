@@ -1,6 +1,28 @@
 // Arab Health sites — menu, directory read from the clinic system, appointment request form
 (function () {
   'use strict';
+
+  /* ---------------- build check ----------------
+     A page can arrive from the browser cache a deploy behind, which makes a fresh
+     change look missing. Ask for the current build id and reload once when this
+     copy is older, so nobody has to know to hard-reload. */
+  (function () {
+    var el = document.documentElement;
+    var mine = el.getAttribute('data-build');
+    var url = el.getAttribute('data-build-url');
+    if (!mine || !url || !window.fetch) return;
+    fetch(url + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (b) {
+        if (!b || !b.build || b.build === mine) return;
+        try {
+          if (sessionStorage.getItem('ah-build') === b.build) return;
+          sessionStorage.setItem('ah-build', b.build);
+        } catch (e) {}
+        location.reload();
+      })
+      .catch(function () {});
+  })();
   var isAr = document.documentElement.lang === 'ar';
   var PHONE = '01040026961';
 
