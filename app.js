@@ -59,9 +59,18 @@
     }
   }
   prefillPublished();
-  var TTL = 10 * 60 * 1000;
+  // How long a cached copy counts as current. Short on purpose: a change made in the system
+  // has to show on the site on an ordinary refresh, not after ten minutes.
+  var TTL = 60 * 1000;
   var STALE = 24 * 60 * 60 * 1000;
-  var CACHE_KEY = 'ah-directory-v1';
+  // v2: the old key is ignored on purpose, so a browser holding a copy from before a change
+  // fetches the live directory on its next refresh.
+  var CACHE_KEY = 'ah-directory-v2';
+  var OLD_CACHE_KEYS = ['ah-directory-v1'];
+  // True when the system could not be reached and a cached copy is standing in.
+  var OFFLINE = false;
+  // True when the copy just painted came from the cache rather than the system.
+  var FROM_CACHE = false;
   var DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -94,24 +103,41 @@
   function writeCache(data) {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
   }
-  function load() {
-    var fresh = readCache(TTL);
-    if (fresh) return Promise.resolve(fresh);
-    return fetch(ENDPOINT, { headers: { Accept: 'application/json' }, mode: 'cors' })
+  (function dropOldCaches() {
+    try { OLD_CACHE_KEYS.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+  })();
+  function fetchLive() {
+    return fetch(ENDPOINT, { headers: { Accept: 'application/json' }, mode: 'cors', cache: 'no-store' })
       .then(function (r) {
         if (!r.ok) throw new Error('http ' + r.status);
         return r.json();
       })
       .then(function (d) {
         if (!d || typeof d !== 'object') throw new Error('bad body');
+        return d;
+      });
+  }
+  function load() {
+    var fresh = readCache(TTL);
+    if (fresh) { FROM_CACHE = true; return Promise.resolve(fresh); }
+    FROM_CACHE = false;
+    return fetchLive()
+      .then(function (d) {
         writeCache(d);
+        OFFLINE = false;
         return d;
       })
       .catch(function (err) {
         var stale = readCache(STALE);
-        if (stale) return stale;
+        if (stale) { OFFLINE = true; return stale; }
         throw err;
       });
+  }
+  // What the page draws, as a value that changes when the system publishes something new.
+  function snapshotId(d) {
+    var ids = (Array.isArray(d.doctors) ? d.doctors : []).map(function (x) { return val(x.id); }).join(',');
+    return [val(d.updated_at), ids, (Array.isArray(d.specialties) ? d.specialties.length : 0),
+      (Array.isArray(d.branches) ? d.branches.length : 0)].join('|');
   }
 
   function dayIndex(d, conv) {
@@ -476,7 +502,7 @@
     for (var r = 0; r < regions.length; r++) {
       regions[r].appendChild(el('p', 'state loading', isAr ? 'جارٍ التحميل…' : 'Loading…'));
     }
-    load().then(function (data) {
+    var paint = function (data) {
       conv = convention(data);
       for (var i = 0; i < regions.length; i++) {
         var host = regions[i];
@@ -487,6 +513,17 @@
       }
       fillFacts(data, conv);
       fillBookForm(data, conv);
+    };
+    load().then(function (data) {
+      paint(data);
+      // A cached copy is painted at once, and the system is asked again in the background:
+      // when it has published something new the page repaints itself without a reload.
+      if (!FROM_CACHE) return;
+      fetchLive().then(function (live) {
+        writeCache(live);
+        OFFLINE = false;
+        if (snapshotId(live) !== snapshotId(data)) paint(live);
+      }).catch(function () {});
     }).catch(function () {
       var msg = isAr
         ? 'تعذّر عرض القائمة الآن. اتصل بنا على 01040026961 أو أرسل طلب موعد وسيتواصل معك فريق الاستقبال.'
