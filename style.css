@@ -291,3 +291,9 @@ footer a:hover{color:#fff}
 .hero .inner{position:relative;z-index:1;padding-block:88px 120px}
 .section{padding-block:72px}
 .section-head{margin-bottom:32px}
+
+/* five facilities: three on the first row, two centred under them, never a hole */
+.grid.facilities{display:flex;flex-wrap:wrap;justify-content:center;gap:20px}
+.grid.facilities > .card.facility{flex:0 1 calc(33.333% - 14px);min-width:260px}
+@media (max-width:900px){.grid.facilities > .card.facility{flex:0 1 calc(50% - 10px)}}
+@media (max-width:620px){.grid.facilities > .card.facility{flex:1 1 100%}}
