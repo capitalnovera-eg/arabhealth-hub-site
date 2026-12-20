@@ -328,11 +328,10 @@
         card.appendChild(line);
       }
       var cta = el('div', 'doc-cta');
-      var href = isAr ? 'book.html' : 'en-book.html';
-      var q = [];
-      if (spec) q.push('specialty=' + encodeURIComponent(spec));
-      q.push('doctor=' + encodeURIComponent(doctorName(x)));
-      cta.appendChild(el('a', 'btn btn-primary', isAr ? 'احجز مع الطبيب' : 'Book with this doctor')).href = href + '?' + q.join('&');
+      var bookBtn = el('button', 'btn btn-primary', isAr ? 'احجز مع الطبيب' : 'Book with this doctor');
+      bookBtn.type = 'button';
+      bookBtn.addEventListener('click', function () { openBooking(x, data, conv); });
+      cta.appendChild(bookBtn);
       card.appendChild(cta);
       grid.appendChild(card);
     });
@@ -468,8 +467,8 @@
       fillBookForm(data, conv);
     }).catch(function () {
       var msg = isAr
-        ? 'تعذّر تحميل البيانات من نظام العيادة الآن. اتصل بنا على ٠١٠٤٠٠٢٦٩٦١ أو أرسل طلب موعد وسيتواصل معك فريق الاستقبال.'
-        : 'We could not load this from the clinic system right now. Call us on 01040026961, or send an appointment request and our reception team will contact you.';
+        ? 'تعذّر عرض القائمة الآن. اتصل بنا على 01040026961 أو أرسل طلب موعد وسيتواصل معك فريق الاستقبال.'
+        : 'We could not show this list right now. Call us on 01040026961, or send an appointment request and our reception team will contact you.';
       for (var i = 0; i < regions.length; i++) {
         regions[i].textContent = '';
         regions[i].appendChild(stateBox('err', msg));
@@ -551,4 +550,256 @@
       btn.textContent = label;
     });
   });
+
+  /* ---------------- booking popup ----------------
+     Opens over the doctors list, keeps the page where it was, and sends the same
+     appointment request the booking page sends. */
+  var modal = null, modalScrollY = 0;
+
+  function onEscKey(e) { if (e.key === 'Escape') closeBooking(); }
+
+  function closeBooking() {
+    if (!modal) return;
+    modal.parentNode.removeChild(modal);
+    modal = null;
+    document.body.style.overflow = '';
+    document.removeEventListener('keydown', onEscKey);
+    window.scrollTo(0, modalScrollY);
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function slotsBetween(from, to) {
+    var a = /^(\d{1,2}):(\d{2})/.exec(val(from)), b = /^(\d{1,2}):(\d{2})/.exec(val(to));
+    if (!a || !b) return [];
+    var out = [], t = (+a[1]) * 60 + (+a[2]), end = (+b[1]) * 60 + (+b[2]);
+    while (t + 30 <= end) { out.push(pad2(Math.floor(t / 60)) + ':' + pad2(t % 60)); t += 30; }
+    return out;
+  }
+
+  function nextDateFor(dayIndex, conv) {
+    var today = new Date();
+    var iso = today.getDay() === 0 ? 7 : today.getDay();          // 1 Monday .. 7 Sunday
+    var target = conv === 'sunday0' ? (dayIndex === 0 ? 7 : dayIndex) : (dayIndex === 0 ? 7 : dayIndex);
+    var delta = (target - iso + 7) % 7;
+    var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + delta);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function openBooking(doc, data, conv) {
+    if (modal) return;
+    modalScrollY = window.scrollY || window.pageYOffset || 0;
+
+    var overlay = el('div', 'modal');
+    var card = el('div', 'modal-card');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+
+    var head = el('div', 'modal-head');
+    var photo = val(doc.photo) || val(doc.photo_url) || val(doc.image);
+    if (photo) {
+      var img = el('img', 'modal-photo');
+      img.src = photo; img.alt = doctorName(doc);
+      head.appendChild(img);
+    } else {
+      head.appendChild(el('div', 'avatar', doctorName(doc).replace(/^(ا\.|أ\.|د\.|Dr\.?)\s*/i, '').charAt(0) || 'د'));
+    }
+    var info = el('div', 'modal-info');
+    var h = el('h2', null, doctorName(doc));
+    var deg = doctorDegree(doc);
+    if (deg) h.appendChild(el('span', 'doc-degree', deg));
+    info.appendChild(h);
+    var spec = doctorSpec(doc);
+    if (spec) info.appendChild(el('span', 'badge', spec));
+    head.appendChild(info);
+    var closeBtn = el('button', 'modal-close', '×');
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', isAr ? 'إغلاق' : 'Close');
+    closeBtn.addEventListener('click', closeBooking);
+    head.appendChild(closeBtn);
+    card.appendChild(head);
+
+    var body = el('div', 'modal-body');
+    var branches = branchesWithFallback(data);
+    var bId = doc.branch_id !== undefined ? doc.branch_id : doc.branchId;
+    var mine = branches.filter(function (b) { return bId === undefined || bId === null || String(b.id) === String(bId); });
+    if (!mine.length) mine = branches;
+
+    // branches
+    body.appendChild(el('div', 'modal-k', isAr ? 'الفروع' : 'Branches'));
+    var branchBox = el('div', 'modal-branches');
+    mine.forEach(function (b) {
+      branchBox.appendChild(el('span', 'chip', branchName(b)));
+    });
+    body.appendChild(branchBox);
+
+    // days and hours
+    var hours = Array.isArray(doc.hours) ? doc.hours.filter(function (r) { return r && !r.closed && val(r.from); }) : [];
+    var allHours = Array.isArray(doc.hours) ? doc.hours : [];
+    body.appendChild(el('div', 'modal-k', isAr ? 'أيام العيادة' : 'Clinic days'));
+    if (allHours.length) {
+      var chipsBox = el('div', 'chips sched');
+      groups(allHours, conv).forEach(function (g) {
+        var c = el('span', 'chip');
+        if (g.label) c.appendChild(el('b', null, g.label));
+        if (g.text) c.appendChild(el('span', null, (g.label ? ' · ' : '') + g.text));
+        chipsBox.appendChild(c);
+      });
+      body.appendChild(chipsBox);
+    } else {
+      body.appendChild(el('p', 'modal-note', isAr
+        ? 'لم تُحدَّد أيام عيادة لهذا الطبيب بعد. أرسل طلبك وسيتواصل معك فريق الاستقبال لتحديد الموعد.'
+        : 'Clinic days have not been set for this doctor yet. Send your request and our reception team will agree a time with you.'));
+    }
+
+    // the request form
+    var form = el('form', 'modal-form');
+    form.noValidate = true;
+
+    function field(labelText, control) {
+      var w = el('label', 'modal-field');
+      w.appendChild(el('span', null, labelText));
+      w.appendChild(control);
+      return w;
+    }
+
+    var branchSel = el('select', null);
+    branchSel.name = 'branch';
+    mine.forEach(function (b) {
+      var o = el('option', null, branchName(b));
+      o.value = branchName(b);
+      branchSel.appendChild(o);
+    });
+    if (mine.length > 1) form.appendChild(field(isAr ? 'الفرع' : 'Branch', branchSel));
+
+    var daySel = el('select', null);
+    daySel.name = 'day';
+    var openDays = [];
+    allHours.forEach(function (r) {
+      if (!r || r.closed || !val(r.from)) return;
+      var i = dayIndex(r.day !== undefined ? r.day : r.weekday, conv);
+      var nm = isAr ? (val(r.day_ar) || val(r.day_en)) : (val(r.day_en) || val(r.day_ar));
+      if (!nm) nm = dayName(i);
+      openDays.push({ idx: i, name: nm, from: r.from, to: r.to });
+    });
+    if (openDays.length) {
+      openDays.forEach(function (d) {
+        var o = el('option', null, d.name + ' · ' + time(d.from) + ' – ' + time(d.to));
+        o.value = String(d.idx);
+        daySel.appendChild(o);
+      });
+      form.appendChild(field(isAr ? 'اليوم' : 'Day', daySel));
+
+      var slotSel = el('select', null);
+      slotSel.name = 'slot';
+      function fillSlots() {
+        slotSel.textContent = '';
+        var d = openDays[daySel.selectedIndex] || openDays[0];
+        slotsBetween(d.from, d.to).forEach(function (t) {
+          var o = el('option', null, time(t));
+          o.value = t;
+          slotSel.appendChild(o);
+        });
+        if (!slotSel.options.length) {
+          var o2 = el('option', null, isAr ? 'أي وقت' : 'Any time');
+          o2.value = '';
+          slotSel.appendChild(o2);
+        }
+      }
+      fillSlots();
+      daySel.addEventListener('change', fillSlots);
+      form.appendChild(field(isAr ? 'الوقت' : 'Time', slotSel));
+    }
+
+    var nameIn = el('input', null); nameIn.type = 'text'; nameIn.name = 'name'; nameIn.required = true;
+    nameIn.autocomplete = 'name';
+    form.appendChild(field(isAr ? 'الاسم' : 'Your name', nameIn));
+
+    var phoneIn = el('input', null); phoneIn.type = 'tel'; phoneIn.name = 'phone'; phoneIn.required = true;
+    phoneIn.autocomplete = 'tel'; phoneIn.dir = 'ltr';
+    form.appendChild(field(isAr ? 'رقم الموبايل' : 'Mobile number', phoneIn));
+
+    var note = el('p', 'modal-note', isAr
+      ? 'طلبك لا يؤكد الموعد تلقائيًا؛ يتصل بك فريق الاستقبال لتأكيد الوقت.'
+      : 'A request does not confirm the appointment; our reception team calls you to confirm the time.');
+    form.appendChild(note);
+
+    var submit = el('button', 'btn btn-primary', isAr ? 'أرسل الطلب' : 'Send the request');
+    submit.type = 'submit';
+    form.appendChild(submit);
+
+    var result = el('p', 'result');
+    form.appendChild(result);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var booking = document.body.getAttribute('data-ah-booking') || '';
+      if (!booking) return;
+      var chosen = openDays[daySel.selectedIndex] || null;
+      var slot = slotSel ? slotSel.value : '';
+      var parts = [];
+      parts.push((isAr ? 'الطبيب: ' : 'Doctor: ') + doctorName(doc));
+      if (spec) parts.push((isAr ? 'التخصص: ' : 'Specialty: ') + spec);
+      parts.push((isAr ? 'الفرع: ' : 'Branch: ') + branchSel.value);
+      if (chosen) parts.push((isAr ? 'اليوم: ' : 'Day: ') + chosen.name);
+      if (slot) parts.push((isAr ? 'الوقت: ' : 'Time: ') + slot);
+      var payload = {
+        name: nameIn.value.trim(),
+        phone: phoneIn.value.trim(),
+        specialty: spec || '',
+        preferred_date: chosen ? nextDateFor(chosen.idx, conv) : '',
+        notes: parts.join(' | ')
+      };
+      if (!payload.name || !payload.phone) {
+        result.className = 'result err';
+        result.textContent = isAr ? 'الاسم ورقم الموبايل مطلوبان.' : 'Your name and mobile number are required.';
+        return;
+      }
+      submit.disabled = true;
+      var lbl = submit.textContent;
+      submit.textContent = isAr ? 'جارٍ الإرسال…' : 'Sending…';
+      fetch(booking, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (b) { return { status: res.status, body: b }; });
+      }).then(function (r) {
+        submit.disabled = false;
+        submit.textContent = lbl;
+        if (r.status >= 200 && r.status < 300) {
+          var ref = r.body && r.body.id ? ' ' + (isAr ? 'رقم الطلب: ' : 'Request number: ') + r.body.id : '';
+          result.className = 'result ok';
+          result.textContent = (isAr
+            ? 'تم إرسال طلبك. سيتواصل معك فريق الاستقبال لتأكيد الموعد.'
+            : 'Your request has been sent. Our reception team will contact you to confirm.') + ref;
+          form.querySelectorAll('input, select, button').forEach(function (f) { if (f !== submit) f.disabled = true; });
+          submit.disabled = true;
+        } else {
+          result.className = 'result err';
+          result.textContent = isAr
+            ? 'تعذّر إرسال الطلب. اتصل بنا على 01040026961.'
+            : 'We could not send the request. Call us on 01040026961.';
+        }
+      }).catch(function () {
+        submit.disabled = false;
+        submit.textContent = lbl;
+        result.className = 'result err';
+        result.textContent = isAr
+          ? 'تعذّر إرسال الطلب. اتصل بنا على 01040026961.'
+          : 'We could not send the request. Call us on 01040026961.';
+      });
+    });
+
+    body.appendChild(form);
+    card.appendChild(body);
+    overlay.appendChild(card);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeBooking(); });
+    document.body.appendChild(overlay);
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onEscKey);
+    modal = overlay;
+    closeBtn.focus();
+  }
+
 })();

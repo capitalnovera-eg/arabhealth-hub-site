@@ -245,3 +245,34 @@ footer a:hover{color:#fff}
 .social .soc{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;line-height:0;transition:background .15s ease}
 .social .soc:hover,.social .soc:focus-visible{background:rgba(255,255,255,.24);color:#fff;text-decoration:none}
 .social .soc svg{width:18px;height:18px;display:block;fill:currentColor}
+
+/* academic grade beside a doctor's name; absent means no element at all */
+.doc-degree{display:inline-block;margin-inline-start:8px;padding:2px 9px;border-radius:999px;background:#EDF0FB;color:#233F99;font-size:12px;font-weight:700;vertical-align:middle;white-space:nowrap}
+
+/* booking popup over the doctors list */
+.modal{position:fixed;inset:0;background:rgba(16,24,48,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:80;overflow:auto}
+.modal-card{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(10,20,50,.35)}
+.modal-head{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border-bottom:1px solid #E6EAF6;position:sticky;top:0;background:#fff;z-index:1}
+.modal-photo{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
+.modal-info{min-width:0}
+.modal-info h2{margin:0 0 6px;font-size:19px;color:#16265C}
+.modal-close{margin-inline-start:auto;border:0;background:#EDF0FB;color:#233F99;width:34px;height:34px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;flex:none}
+.modal-body{padding:16px 20px 20px}
+.modal-k{font-size:13px;font-weight:700;color:#33405C;margin:14px 0 8px}
+.modal-branches{display:flex;flex-wrap:wrap;gap:8px}
+.modal-form{display:grid;gap:12px;margin-top:16px}
+.modal-field{display:grid;gap:6px;font-size:14px;font-weight:600;color:#33405C}
+.modal-field input,.modal-field select{font:inherit;padding:10px 12px;border:1px solid #D6DCEE;border-radius:8px;background:#fff;color:#16265C;width:100%}
+.modal-note{font-size:13px;color:#5A6785;margin:4px 0 0;line-height:1.6}
+@media (max-width:480px){
+  .modal{padding:0;align-items:flex-end}
+  .modal-card{max-height:94vh;border-radius:14px 14px 0 0}
+  .modal-head{padding:14px 16px}
+  .modal-body{padding:14px 16px 18px}
+  .modal-info h2{font-size:17px}
+}
+
+/* a contact entry that is itself the link (the Facebook page) */
+.contact-link{display:block;text-decoration:none}
+.contact-link .k{color:#233F99;font-weight:700}
+.contact-link:hover .k{text-decoration:underline}
