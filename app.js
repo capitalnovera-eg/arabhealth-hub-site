@@ -328,10 +328,10 @@
         card.appendChild(line);
       }
       var cta = el('div', 'doc-cta');
-      var bookBtn = el('button', 'btn btn-primary', isAr ? 'احجز مع الطبيب' : 'Book with this doctor');
-      bookBtn.type = 'button';
-      bookBtn.addEventListener('click', function () { openBooking(x, data, conv); });
-      cta.appendChild(bookBtn);
+      // Booking is on the clinics site, not here.
+      var bookLink = el('a', 'btn btn-primary', isAr ? 'احجز عبر موقع العيادات' : 'Book on the clinics site');
+      bookLink.href = isAr ? 'https://clinics.arabhealthmedical.com/' : 'https://clinics.arabhealthmedical.com/en.html';
+      cta.appendChild(bookLink);
       card.appendChild(cta);
       grid.appendChild(card);
     });
