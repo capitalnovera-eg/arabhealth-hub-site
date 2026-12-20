@@ -276,3 +276,18 @@ footer a:hover{color:#fff}
 .contact-link{display:block;text-decoration:none}
 .contact-link .k{color:#233F99;font-weight:700}
 .contact-link:hover .k{text-decoration:underline}
+
+/* ---------- hub: one building, five facilities, and room to breathe ---------- */
+.card.facility{display:flex;flex-direction:column;gap:10px;padding:24px 22px;border-radius:16px;transition:box-shadow .16s ease,transform .16s ease}
+.card.facility:hover{transform:translateY(-2px);box-shadow:0 16px 34px rgba(16,28,64,.10)}
+.card.facility h3{margin:0;font-size:19px;line-height:1.4}
+.card.facility p{margin:0;font-size:15.5px;line-height:1.7;color:var(--muted)}
+.card.facility .floor{align-self:flex-start;margin:0}
+.fac-phone{margin-top:auto;font-weight:700;color:var(--primary);text-decoration:none}
+.fac-phone:hover{text-decoration:underline}
+.card.facility .fac-cta{margin-top:12px;width:100%}
+.hero{background:linear-gradient(140deg,#0F1B4C 0%,#1B2F7A 45%,#2B49AB 100%)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(58% 68% at 86% 8%,rgba(255,255,255,.16),transparent 62%),radial-gradient(52% 60% at 6% 104%,rgba(255,255,255,.10),transparent 62%);pointer-events:none}
+.hero .inner{position:relative;z-index:1;padding-block:88px 120px}
+.section{padding-block:72px}
+.section-head{margin-bottom:32px}
