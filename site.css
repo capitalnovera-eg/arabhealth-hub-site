@@ -184,3 +184,19 @@ footer a:hover{color:#fff}
   .actions .btn{padding:9px 12px;font-size:14px}
   .lang{padding:5px 9px;font-size:13px}
 }
+
+/* narrow header: one row, never wider than the screen */
+.topbar .row{flex-wrap:nowrap;min-width:0}
+.topbar .actions{min-width:0}
+.topbar .actions .btn{white-space:nowrap}
+@media (max-width:760px){
+  .topbar .row{gap:8px}
+  .topbar .actions{gap:6px}
+  .topbar .actions .btn{font-size:0;padding:9px 12px}
+  .topbar .actions .btn::after{font-size:14px;font-weight:700}
+  html[lang=ar] .topbar .actions .btn::after{content:"العيادات"}
+  html[lang=en] .topbar .actions .btn::after{content:"Clinics"}
+  .topbar .lang{padding:5px 9px;font-size:13px}
+  .brand img{height:34px}
+  html,body{overflow-x:hidden}
+}
