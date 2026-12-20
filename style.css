@@ -150,8 +150,9 @@ footer h4{color:#fff;font-size:16px;margin-bottom:14px}
 footer a{color:rgba(255,255,255,.86)}
 footer a:hover{color:#fff}
 .foot-grid{display:grid;gap:28px;grid-template-columns:1.4fr 1fr 1fr;align-items:start}
-.foot-brand img{height:64px;width:auto;display:block;margin-bottom:0}
+.foot-brand img{height:62px;width:auto;display:block;margin-bottom:0}
 .foot-brand p{font-size:15px;margin:0;color:rgba(255,255,255,.75)}
+.foot-addr{font-size:14px;line-height:1.65;color:rgba(255,255,255,.62);margin:14px 0 0;max-width:270px}
 .foot-list li{margin-bottom:9px;font-size:15px}
 .foot-bottom{border-top:1px solid rgba(255,255,255,.16);margin-top:34px;padding-top:18px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;font-size:14px;color:rgba(255,255,255,.66)}
 
