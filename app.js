@@ -128,10 +128,12 @@
   //   consecutive days alike -> one range, never a list of seven
   //   a closed day           -> "Closed Friday" / "الجمعة مغلق"
   function groups(rows, conv) {
-    var map = {}, order = [];
+    var map = {}, order = [], dayLabel = {};
     (rows || []).forEach(function (r) {
       if (!r) return;
       var i = dayIndex(r.day !== undefined ? r.day : r.weekday, conv);
+      var nm = isAr ? (val(r.day_ar) || val(r.day_en)) : (val(r.day_en) || val(r.day_ar));
+      if (i !== null && nm) dayLabel[i] = nm;
       var closed = (r.closed === true) || (!val(r.from) && !val(r.to));
       var txt = closed ? '' : span(r.from, r.to);
       if (i === null && !txt) return;
@@ -155,8 +157,9 @@
           runs.push([start, prev]); start = prev = g.days[j];
         }
         runs.push([start, prev]);
+        var dn = function (i) { return dayLabel[i] || dayName(i); };
         names = runs.map(function (r) {
-          return r[0] === r[1] ? dayName(r[0]) : dayName(r[0]) + ' – ' + dayName(r[1]);
+          return r[0] === r[1] ? dn(r[0]) : dn(r[0]) + ' – ' + dn(r[1]);
         }).join(isAr ? '، ' : ', ');
         label = g.closed ? (isAr ? names + ' مغلق' : 'Closed ' + names) : names;
       }
@@ -224,7 +227,9 @@
   function doctorName(x) { return pick(val(x.name_ar) || val(x.name), val(x.name_en)); }
   function doctorTitle(x) { return pick(val(x.title_ar) || val(x.title), val(x.title_en)); }
   function doctorSpec(x) { return pick(val(x.specialty_ar) || val(x.specialty), val(x.specialty_en)); }
+  function doctorDegree(x) { return pick(val(x.degree_ar), val(x.degree_en)); }
   function doctorSchedule(x, conv) {
+    if (Array.isArray(x.hours) && x.hours.length) return groups(x.hours, conv);
     if (Array.isArray(x.schedule)) return groups(x.schedule, conv);
     if (Array.isArray(x.weekdays)) return groups(x.weekdays.map(function (w) { return { day: w }; }), conv);
     return [];
@@ -279,7 +284,10 @@
         head.appendChild(el('div', 'avatar', doctorName(x).replace(/^(ا\.|أ\.|د\.|Dr\.?)\s*/i, '').charAt(0) || 'د'));
       }
       var info = el('div', 'doc-info');
-      info.appendChild(el('h3', null, doctorName(x)));
+      var h3 = el('h3', null, doctorName(x));
+      var deg = doctorDegree(x);
+      if (deg) h3.appendChild(el('span', 'doc-degree', deg));
+      info.appendChild(h3);
       var t = doctorTitle(x);
       if (t) info.appendChild(el('div', 'role', t));
       var spec = doctorSpec(x);
@@ -317,7 +325,7 @@
         card.appendChild(line);
       }
       var cta = el('div', 'doc-cta');
-      var href = 'book.html';
+      var href = isAr ? 'book.html' : 'en-book.html';
       var q = [];
       if (spec) q.push('specialty=' + encodeURIComponent(spec));
       q.push('doctor=' + encodeURIComponent(doctorName(x)));
@@ -358,7 +366,7 @@
       var phone = val(b.phone) || val(b.phone_number);
       if (phone) {
         card.appendChild(el('div', 'branch-k', isAr ? 'الهاتف' : 'Phone'));
-        var tel = el('a', null, isAr ? arDigits(phone) : phone);
+        var tel = el('a', null, phone);   // numbers stay in Western digits in both languages
         tel.href = 'tel:' + phone;
         tel.dir = 'ltr';
         card.appendChild(tel);
