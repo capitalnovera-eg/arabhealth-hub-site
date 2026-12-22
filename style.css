@@ -298,3 +298,6 @@ footer a:hover{color:#fff}
 .grid.facilities > .card.facility{flex:0 1 calc(33.333% - 14px);min-width:260px}
 @media (max-width:900px){.grid.facilities > .card.facility{flex:0 1 calc(50% - 10px)}}
 @media (max-width:620px){.grid.facilities > .card.facility{flex:1 1 100%}}
+
+/* the opening hours card: weekday lines, hours on their own line */
+.fact .v[data-ah-field="hours"]{white-space:pre-line}
