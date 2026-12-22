@@ -200,7 +200,10 @@
       });
       var label = '', names = '';
       if (g.days.length === 7) {
-        label = g.closed ? (isAr ? 'مغلق يومياً' : 'Closed every day') : (isAr ? 'يومياً' : 'Daily');
+        // open every day: the weekday lines, then the hours on their own line
+        label = g.closed ? (isAr ? 'مغلق يومياً' : 'Closed every day')
+          : (isAr ? 'السبت · الأحد · الاثنين\nالثلاثاء · الأربعاء · الخميس\nالجمعة'
+                  : 'Saturday · Sunday · Monday\nTuesday · Wednesday · Thursday\nFriday');
       } else if (g.days.length) {
         var runs = [], start = g.days[0], prev = g.days[0];
         for (var j = 1; j < g.days.length; j++) {
@@ -291,7 +294,8 @@
     list.forEach(function (g) {
       var c = el('span', 'chip');
       if (g.label) c.appendChild(el('b', null, g.label));
-      if (g.text) c.appendChild(el('span', null, (g.label ? ' · ' : '') + g.text));
+      if (g.text) { if (g.label && g.label.indexOf('\n') >= 0) c.appendChild(document.createElement('br'));
+          c.appendChild(el('span', null, (g.label && g.label.indexOf('\n') < 0 ? ' · ' : '') + g.text)); }
       wrap.appendChild(c);
     });
     return wrap;
@@ -437,7 +441,10 @@
       if (which === 'address') f.textContent = branchAddress(b) || (isAr ? 'اتصل بنا' : 'Call us');
       if (which === 'hours') {
         var hrs = hoursOf(b, conv);
-        f.textContent = hrs.length ? hrs.map(function (g) { return (g.label ? g.label + ' · ' : '') + g.text; }).join(' · ') : (isAr ? 'اتصل بنا' : 'Call us');
+        f.textContent = hrs.length ? hrs.map(function (g) {
+          if (!g.label) return g.text;
+          return g.label + (g.label.indexOf('\n') >= 0 ? '\n' : ' · ') + g.text;
+        }).join(' · ') : (isAr ? 'اتصل بنا' : 'Call us');
       }
       if (which === 'branch') f.textContent = branchName(b);
     }
@@ -701,7 +708,8 @@
       groups(allHours, conv).forEach(function (g) {
         var c = el('span', 'chip');
         if (g.label) c.appendChild(el('b', null, g.label));
-        if (g.text) c.appendChild(el('span', null, (g.label ? ' · ' : '') + g.text));
+        if (g.text) { if (g.label && g.label.indexOf('\n') >= 0) c.appendChild(document.createElement('br'));
+          c.appendChild(el('span', null, (g.label && g.label.indexOf('\n') < 0 ? ' · ' : '') + g.text)); }
         chipsBox.appendChild(c);
       });
       body.appendChild(chipsBox);
